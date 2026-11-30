@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Pemilah Sampah — Organik & Nonorganik</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- HUD Atas -->
+    <header class="top-bar">
+      <div class="hud-group">
+        <div class="hud-pill timer-pill" title="Sisa Waktu (Maksimal 30 Detik)">
+          <span>⏱️</span>
+          <span id="timerValue">30s</span>
+        </div>
+        <div class="hud-pill lives-pill" title="Nyawa (Maksimal 3)">
+          <span id="livesValue">♥♥♥</span>
+        </div>
+        <div class="hud-pill level-pill" title="Level Saat Ini">
+          <span>Lv.<strong id="levelValue">1</strong></span>
+        </div>
+        <div class="hud-pill score-pill" title="Score Saat Ini (Bisa Minus)">
+          <span>🏆</span>
+          <span id="scoreValue">0</span>
+          <small class="target-hint">/ Min: <strong id="minScoreValue">50</strong></small>
+        </div>
+      </div>
+
+      <div class="action-icons">
+        <button id="tutorialBtn" class="icon-btn" title="Cara Bermain / Tutorial">❓</button>
+        <button id="historyBtn" class="icon-btn" title="Riwayat Score">📜</button>
+        <button id="resetBtn" class="icon-btn" title="Reset Permainan">🗑️</button>
+      </div>
+    </header>
+
+    <!-- AREA PERMAINAN UTAMA -->
+    <main id="gameStage" class="game-stage">
+      <div id="aiBadge" class="ai-status-banner">
+        🤖 Deteksi AI: Siap memeriksa pilihan sampahmu.
+      </div>
+
+      <div class="scene-area">
+        <!-- Orang yang membuang sampah -->
+        <div class="person-box">
+          <div id="personAvatar" class="person-avatar"></div>
+          <div id="personStatus" class="person-label">Siap memilah</div>
+        </div>
+
+        <!-- Sampah aktif & animasi buang -->
+        <div class="trash-station">
+          <div class="trash-card" id="activeTrashCard">
+            <div id="trashVisual" class="trash-visual"></div>
+            <div id="trashName" class="trash-name">Sisa Makanan</div>
+          </div>
+          <div id="flyingTrash" class="flying-trash hidden"></div>
+        </div>
+
+        <!-- Dua Tong Sampah: Organik & Nonorganik -->
+        <div class="bins-box">
+          <div id="binOrganic" class="bin-card bin-organic" data-choice="organic">
+            <div class="bin-svg" id="binOrganicSvg"></div>
+            <div class="bin-title">Tong Organik</div>
+            <div class="bin-sub">Daun, sisa makanan, kulit buah</div>
+          </div>
+
+          <div id="binInorganic" class="bin-card bin-inorganic" data-choice="inorganic">
+            <div class="bin-svg" id="binInorganicSvg"></div>
+            <div class="bin-title">Tong Nonorganik</div>
+            <div class="bin-sub">Plastik, logam, kaca, karet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Pilihan -->
+      <div class="action-row">
+        <button id="chooseOrganicBtn" class="btn btn-green">🌿 Sampah Organik</button>
+        <button id="chooseInorganicBtn" class="btn btn-amber">🧴 Sampah Nonorganik</button>
+      </div>
+
+      <!-- Panel Bawah -->
+      <div class="bottom-bar">
+        <div id="captionBox" class="caption-box">
+          Pilih kategori yang tepat sebelum waktu 30 detik habis. Capai minimal score untuk naik level!
+        </div>
+        <button id="nextLevelBtn" class="btn btn-yellow" disabled>Naik Level</button>
+      </div>
+    </main>
+
+    <!-- MODAL TUTORIAL AWAL -->
+    <div id="tutorialModal" class="modal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Tutorial Bermain — AI Pemilah Sampah</h2>
+        </div>
+        <div class="tutorial-body">
+          <p><strong>1. Tujuan:</strong> Bantu AI memilah jenis sampah ke <strong>Sampah Organik</strong> atau <strong>Sampah Nonorganik</strong>.</p>
+          <p><strong>2. Timer &amp; Nyawa:</strong> Setiap ronde memiliki waktu maksimal <strong>30 detik</strong> dan nyawa maksimal <strong>3 (♥)</strong>.</p>
+          <p><strong>3. Deteksi AI &amp; Pengulangan:</strong> Jika pilihanmu <strong>salah</strong>, score akan berkurang (bisa <strong>minus</strong>), wajah orang berubah <strong>menangis</strong>, dan sampah yang sama harus diulang sampai <strong>benar</strong>.</p>
+          <p><strong>4. Syarat Naik Level:</strong> Penuhi <strong>Minimal Score</strong> di tiap level untuk membuka tombol <strong>Naik Level</strong>. Semakin tinggi level, tantangannya semakin sulit!</p>
+        </div>
+        <div class="modal-footer">
+          <button id="startLevel1Btn" class="btn btn-yellow">Mulai Level 1</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL GAME OVER / GAGAL -->
+    <div id="gameOverModal" class="modal hidden">
+      <div class="modal-card gameover-card">
+        <div class="gameover-anim-box">
+          <div id="gameOverAvatar" class="gameover-avatar"></div>
+          <div class="broken-hearts">💔 💔 💔</div>
+        </div>
+        <h2 class="gameover-title">Yah, Nyawa Habis!</h2>
+        <p id="gameOverReason" class="gameover-reason">
+          Kamu kehabisan seluruh nyawa saat memilah sampah.
+        </p>
+        <div class="gameover-stats">
+          <div>
+            <span>Level Tercapai</span>
+            <strong id="finalLevelText">Level 1</strong>
+          </div>
+          <div>
+            <span>Score Akhir</span>
+            <strong id="finalScoreText">0</strong>
+          </div>
+        </div>
+        <div class="gameover-actions">
+          <button id="retrySameLevelBtn" class="btn btn-yellow">🔄 Ulangi Level Ini</button>
+          <button id="restartAllBtn" class="btn btn-green">🏁 Main dari Level 1</button>
+          <button id="gameOverHistoryBtn" class="btn btn-grey">📜 Riwayat Score</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL RIWAYAT SCORE -->
+    <div id="historyModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Riwayat Score</h2>
+          <button id="closeHistoryBtn" class="icon-btn">✕</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+        <div class="modal-footer">
+          <button id="clearHistoryBtn" class="btn btn-red btn-sm">Hapus Riwayat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
